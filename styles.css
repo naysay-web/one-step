@@ -674,3 +674,29 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 6px; font-size:
 .plans button small { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .plans button span { margin-top: auto; padding-top: var(--s2); font-size: 11px; font-weight: 900; color: var(--orange); }
 .plans button:active { transform: scale(.97); }
+
+/* ── Coach ── */
+.coach-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s2); }
+.coach .eyebrow { color: var(--orange); }
+.coach h2 { font-size: 24px; }
+.coach .caption { margin-top: var(--s1); }
+.coach-btns { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.coach-btns button { min-height: 48px; padding: 0 var(--s4); border-radius: var(--r-sm); background: var(--soft); font-weight: 800; font-size: var(--t-label); }
+.coach-btns .go-btn { background: var(--orange); color: var(--orange-ink); flex: 1 1 auto; }
+.coach .finds { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.coach .finds button { min-height: 40px; }
+.coach-row { display: flex; align-items: center; gap: var(--s2); min-height: 56px; }
+.coach-row b { flex: 1; }
+.coach-row input[type=number] { width: 64px; text-align: center; }
+.coach-times { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-bottom: var(--s4); }
+.coach-times span { display: flex; align-items: center; background: var(--soft); border-radius: var(--r-sm); }
+.coach-times input { width: 146px; }
+.coach-times button { min-width: 40px; min-height: 44px; }
+.coach-times span button { color: var(--muted); font-size: 20px; }
+#timer { text-align: center; }
+#timer .secondary { margin-top: var(--s3); }
+.orb { width: 180px; height: 180px; margin: var(--s6) auto; border-radius: 50%; background: var(--orange); color: var(--orange-ink); display: grid; place-items: center; }
+.orb b { font-size: 22px; font-weight: 900; }
+.orb b[data-clock] { font-size: var(--t-display); font-variant-numeric: tabular-nums; }
+.orb.breathe { transform: scale(.7); transition: transform 6s ease-in-out; }
+.orb.breathe.in { transform: scale(1.1); transition-duration: 4s; }

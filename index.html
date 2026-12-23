@@ -17,7 +17,7 @@
   <script>/* set theme before paint so there's no flash */
     try { const st = JSON.parse(localStorage.getItem('nays-health.v1')) || {}, t = st.theme, x = st.settings || {}; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (x.accent) document.documentElement.dataset.accent = x.accent; if (x.text) document.documentElement.dataset.text = x.text; } catch (_) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
   <div class="app">
@@ -39,6 +39,7 @@
     <main class="view" data-view="today">
       <nav class="week" id="week" aria-label="Pick a day"></nav>
       <div class="grid">
+        <section class="tile coach c4" id="coach" aria-label="Coach"></section>
         <section class="tile hero c4 d-half" id="hero"></section>
 
         <section class="tile c4 d-half">
@@ -288,6 +289,14 @@
           </div>
         </section>
 
+        <section class="tile c4 d-half" id="coach-set">
+          <div class="tile-head"><h2>Coach reminders</h2></div>
+          <ul class="list" id="coach-list"></ul>
+          <button class="primary" data-coach="calendar">Add alerts to my calendar</button>
+          <p class="caption" style="margin-top:var(--s3)">Your calendar buzzes you even when One Step is closed. Open the file, then add all the events.</p>
+          <p class="foot">Changed your times? Delete the old events first, then add them again.</p>
+        </section>
+
         <section class="tile c4 d-half" data-fold="iphone" id="iphone">
           <div class="tile-head"><h2>iPhone Health</h2></div>
           <p class="caption">Send steps, sleep, and weight from the Health app.</p>
@@ -367,8 +376,9 @@
 
   <div class="toast" id="toast" role="status"><span></span><button id="toast-undo">Undo</button></div>
 
-  <script src="howto.js?v=25"></script>
-  <script src="workout.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="howto.js?v=26"></script>
+  <script src="workout.js?v=26"></script>
+  <script src="coach.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
