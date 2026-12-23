@@ -1,9 +1,9 @@
 // One Step — offline support.
 // Online: always fetch the newest files (so updates show up right away) and keep a copy.
 // Offline: use the saved copy. Bump VERSION when the list of files changes.
-const VERSION = 'one-step-v1';
+const VERSION = 'one-step-v2';
 const FILES = [
-  './', 'index.html', 'styles.css', 'app.js', 'workout.js', 'howto.js', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css', 'app.js', 'workout.js', 'howto.js', 'coach.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-512.png',
   'fonts/Outfit-400.woff2', 'fonts/Outfit-700.woff2', 'fonts/Outfit-800.woff2', 'fonts/Outfit-900.woff2',
 ];

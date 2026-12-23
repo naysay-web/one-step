@@ -48,6 +48,8 @@ const ICONS = {
   steps: '<svg viewBox="0 0 24 24"><path d="M2 22v-6h6v-6h6V4h8v18z"/></svg>',
   workout: '<svg viewBox="0 0 24 24"><path d="M4 7h3v10H4zM1 9.5h2.5v5H1zM17 7h3v10h-3zM20.5 9.5H23v5h-2.5zM7.5 10.5h9v3h-9z"/></svg>',
   scale: '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zm6 3.5A6.5 6.5 0 0 0 5.5 12h4.1l3.3-3.6 1.3 1.2-2.2 2.4h6.5A6.5 6.5 0 0 0 12 5.5z"/></svg>',
+  breathe: '<svg viewBox="0 0 24 24"><path d="M2 9h12a3.2 3.2 0 1 0-3-4.4M2 14h17a3 3 0 1 1-2.8 4M2 19h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  read: '<svg viewBox="0 0 24 24"><path d="M1.5 4c3.6-1 6.7-.6 9.5 1.2v15.3c-2.8-1.6-5.9-2-9.5-1.2zM22.5 4c-3.6-1-6.7-.6-9.5 1.2v15.3c2.8-1.6 5.9-2 9.5-1.2z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>',
   sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M21.5 14.6A9.8 9.8 0 1 1 9.4 2.5a7.6 7.6 0 0 0 12.1 12.1z"/></svg>',
@@ -88,7 +90,7 @@ const FEEL = {
   mood:     ['Awful', 'Down', 'Okay', 'Good', 'Great'],
   soreness: ['None', 'A bit', 'Some', 'Sore', 'Very'],
 };
-const KIND_SHEET = { activity: 'move', food: 'meal', drink: 'drink', checkin: 'feel', compress: 'recover', steps: 'steps', workout: 'workout' };
+const KIND_SHEET = { activity: 'move', food: 'meal', drink: 'drink', checkin: 'feel', compress: 'recover', steps: 'steps', workout: 'workout', pause: 'pause' };
 
 const METRICS = {
   activeMin:   { l: 'Move time',  u: 'min' },
@@ -100,6 +102,7 @@ const METRICS = {
   water:       { l: 'Drinks',     u: 'vol', drink: 1 },
   alcohol:     { l: 'Alcohol',    u: 'vol', drink: 1 },
   compressMin: { l: 'Ice/heat',   u: 'min' },
+  pauseMin:    { l: 'Quiet time', u: 'min' },
   sleep:       { l: 'Sleep',      u: 'hrs' },
   energy:      { l: 'Energy',     u: '/5' },
   mood:        { l: 'Mood',       u: '/5' },
@@ -128,7 +131,7 @@ function migrate(s) {
   for (const d of DEFAULT_STEPS) if (!steps.some((x) => x.id === d.id)) steps.push({ ...d, on: false });
   return { v: 3, name: typeof s.name === 'string' ? s.name : f.name, theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto',
     profile: { ...f.profile, ...s.profile }, steps, done: s.done || {}, folds: s.folds || {},
-    settings: { ...DEFAULT_SETTINGS, ...s.settings }, lastBackup: s.lastBackup || null, entries: s.entries };
+    settings: { ...DEFAULT_SETTINGS, ...s.settings }, lastBackup: s.lastBackup || null, coachDay: s.coachDay || null, entries: s.entries };
 }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.entries)) return migrate(s); } catch (_) {}
@@ -245,13 +248,14 @@ function dayRaw(date) {
   const es = byDate.get(date) || [];
   const d = { any: es.length > 0, food: false, drink: false, checkin: false, activeMin: 0, burn: 0, sessions: 0, steps: null,
     kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, meals: 0, produce: 0, treats: 0, water: 0, alcohol: 0, drinks: 0,
-    compressMin: 0, sleep: null, energy: null, mood: null, soreness: null, weight: null };
+    compressMin: 0, pauseMin: 0, sleep: null, energy: null, mood: null, soreness: null, weight: null };
   for (const e of es) {
     if (e.kind === 'activity') { d.activeMin += e.minutes; d.sessions++; d.burn += activityBurn(e); }
     else if (e.kind === 'food') { const m = foodMacros(e); d.food = true; d.meals++; d.kcal += m.kcal; d.protein += m.p; d.carbs += m.c; d.fat += m.f; d.fiber += m.fib; d.produce += m.produce; d.treats += m.treats; }
     else if (e.kind === 'drink') { const m = drinkMacros(e); d.drink = true; d.drinks++; d.kcal += m.kcal; d.protein += m.p; d.carbs += m.c; d.fat += m.f; d.water += m.hyd; if (e.type === 'alcohol') d.alcohol += e.ml; }
     else if (e.kind === 'workout') { const w = workoutStats(e); d.activeMin += Math.round(w.min); d.sessions++; d.burn += w.kcal; }
     else if (e.kind === 'compress') d.compressMin += e.minutes;
+    else if (e.kind === 'pause') d.pauseMin += e.minutes;
     else if (e.kind === 'steps') d.steps = e.count;
     else if (e.kind === 'checkin') { d.checkin = true; for (const k of ['sleep', 'energy', 'mood', 'soreness', 'weight']) if (e[k] != null) d[k] = e[k]; }
   }
@@ -381,6 +385,7 @@ function onStripScroll() {
 
 function renderToday() {
   renderWeek();
+  renderCoach();
   const d = dayRaw(day), t = targets();
   const statuses = state.steps.filter((s) => s.on).map((s) => ({ s, ...stepStatus(s, d, day) }));
   const done = statuses.filter((x) => x.done).length, total = statuses.length;
@@ -431,6 +436,7 @@ function summary(e) {
   if (e.kind === 'food') { const m = foodMacros(e); return [e.meal || 'Meal', `${fmt(m.kcal)} cal · ${fmt(m.p)} g protein`]; }
   if (e.kind === 'drink') return [(DRINKS[e.type] || { name: e.type }).name, imp() ? `${fmt(vOut(e.ml))} oz` : `${fmt(e.ml)} ml`];
   if (e.kind === 'compress') return [e.temp === 'hot' ? 'Heat' : 'Ice', `${e.minutes} min${e.area ? ' · ' + e.area : ''}`];
+  if (e.kind === 'pause') return [PAUSES[e.type] || 'Quiet time', `${e.minutes} min`];
   if (e.kind === 'steps') return ['Steps', fmt(e.count)];
   if (e.kind === 'workout') { const w = workoutStats(e); return [e.name || 'Workout', `${plural(w.count, 'exercise')} · ${fmt(w.min)} min · ${fmt(w.kcal)} cal`]; }
   if (e.kind === 'checkin') {
@@ -443,9 +449,10 @@ function summary(e) {
   }
   return [e.kind, ''];
 }
+const pauseIcon = (type) => (type === 'outside' ? ICONS.sun : ICONS[type] || ICONS.breathe);
 function logLi(e) {
   const k = KIND_SHEET[e.kind] || 'feel', [title, detail] = summary(e);
-  return `<li><button class="row-btn" data-edit="${e.id}"><span class="lead ico">${ICONS[k]}</span>
+  return `<li><button class="row-btn" data-edit="${e.id}"><span class="lead ico">${k === 'pause' ? pauseIcon(e.type) : ICONS[k]}</span>
     <span class="row-txt"><b>${esc(title)}</b><small>${esc(detail)}</small></span><span class="row-end">${esc(fmtTime(e.time))}</span></button></li>`;
 }
 
@@ -460,6 +467,7 @@ const CAUSES = [
   { k: 'treats',      name: () => 'Treats',                  lo: 'None',    ask: 'eat treats',      any: 1, lags: [0, 1] },
   { k: 'alcohol',     name: () => 'Alcohol',                 lo: 'None',    ask: 'drink alcohol',   any: 1, lags: [0, 1] },
   { k: 'compressMin', name: () => 'Ice/heat',                lo: 'None',    ask: 'use ice/heat',    any: 1, lags: [1] },
+  { k: 'pauseMin',    name: () => 'Quiet time',              lo: 'None',    ask: 'take quiet time', any: 1, lags: [0, 1] },
 ];
 const OUTCOMES = [
   { k: 'energy', good: 1, up: 'more energy', down: 'less energy' },
@@ -965,7 +973,7 @@ function renderGoalsSum() {
 
 /* --- Settings --- */
 const ACCENTS = { orange: 'Orange', red: 'Red', pink: 'Pink', purple: 'Purple', blue: 'Blue', green: 'Green' };
-const APP_VERSION = '0.14';
+const APP_VERSION = '0.15';
 function applySettings() {
   const x = state.settings, root = document.documentElement;
   if (x.accent && x.accent !== 'orange') root.dataset.accent = x.accent; else delete root.dataset.accent;
@@ -978,6 +986,7 @@ function renderSettings() {
   set('daystart', x.dayStart); set('startview', x.start); set('units', state.profile.units);
   $('#set-accent').innerHTML = Object.entries(ACCENTS).map(([k, n]) =>
     `<input type="radio" name="accent" id="ac-${k}" value="${k}" ${x.accent === k ? 'checked' : ''}><label for="ac-${k}" class="sw-${k}" title="${n}" aria-label="${n}"></label>`).join('');
+  renderCoachSettings();
   // backup reminder
   const n = state.entries.length, lb = state.lastBackup, ago = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
   const note = $('#backup-note');
@@ -1156,6 +1165,21 @@ const SHEETS = {
     },
     done: (r) => `${r.temp === 'hot' ? 'Heat' : 'Ice'} added!`,
   },
+  pause: {
+    title: 'Quiet time', cta: 'Add', kind: 'pause',
+    html: (e) => {
+      const mins = [2, 5, 10, 15, 20, 30], m = e.minutes;
+      return `<p class="q">What?</p>${chips('type', Object.entries(PAUSES), e.type || 'breathe', 'g3')}
+        <p class="q">How long?</p>${chips('minutes', mins.map((v) => [v, `${v} min`]), mins.includes(m) ? m : m ? '' : 10, 'g3')}
+        <div class="pair" style="margin-top:10px"><label class="field">Other (min)<input type="number" inputmode="numeric" name="custom" min="1" value="${m && !mins.includes(m) ? m : ''}"></label>${timeField(e)}</div>`;
+    },
+    read: (f) => {
+      const minutes = num(f.custom.value) || num(radio(f, 'minutes'));
+      if (!(minutes > 0)) return 'Pick the minutes';
+      return { kind: 'pause', type: radio(f, 'type'), minutes, time: f.time.value };
+    },
+    done: (r) => `${PAUSES[r.type]} added!`,
+  },
   steps: {
     title: 'Steps', cta: 'Save', kind: 'steps', onePerDay: true,
     html: (e) => `<label class="field">Steps today<input type="number" inputmode="numeric" name="count" min="0" value="${e.count ?? ''}" placeholder="7500"></label>
@@ -1170,10 +1194,10 @@ function openSheet(name, entry) {
   const body = $('#sheet-body');
   if (name === 'add') {
     const tiles = [['workout', 'Workout', 'sets, reps, muscles'], ['move', 'Move', 'walk, run, sport'], ['meal', 'Meal', 'use your hand'], ['drink', 'Drink', 'water, soda…'],
-      ['feel', 'Check-in', 'sleep, mood'], ['recover', 'Ice/heat', 'for sore spots'], ['steps', 'Steps', 'from phone']];
+      ['feel', 'Check-in', 'sleep, mood'], ['recover', 'Ice/heat', 'for sore spots'], ['steps', 'Steps', 'from phone'], ['pause', 'Quiet time', 'breathe, read']];
     body.innerHTML = `<div class="sheet-head"><h2 id="sheet-title">Add</h2><button class="close" data-close aria-label="Close">×</button></div>
       <button class="one-tap" data-quick="water"><b>+1 ${imp() ? 'cup' : 'glass'} of water</b>${ICONS.plus}</button>
-      <div class="add-grid">${tiles.map(([k, n, s]) => `<button data-open="${k}"><span class="lead ico">${ICONS[k]}</span><span><b>${n}</b><small>${s}</small></span></button>`).join('')}</div>
+      <div class="add-grid">${tiles.map(([k, n, s]) => `<button data-open="${k}"><span class="lead ico">${ICONS[k] || ICONS.breathe}</span><span><b>${n}</b><small>${s}</small></span></button>`).join('')}</div>
       <p class="caption" style="margin-top:var(--s4)">For: <b>${day === today() ? 'today' : pretty(day)}</b></p>`;
   } else {
     const S = SHEETS[name];
@@ -1235,6 +1259,12 @@ function applyAction(p) {
     const km = n('km') ?? (n('mi') != null ? n('mi') * 1.60934 : null);
     push({ kind: 'activity', type, minutes: Math.round(min), intensity: clamp(n('effort') || 2, 1, 3), km });
     return `${ACTIVITIES[type].name} ${Math.round(min)} min`;
+  }
+  if (PAUSES[what]) {
+    const min = n('min') ?? amount;
+    if (!(min > 0 && min < 1000)) throw new Error('minutes');
+    push({ kind: 'pause', type: what, minutes: Math.round(min) });
+    return `${PAUSES[what]} ${Math.round(min)} min`;
   }
   if (what === 'steps') {
     const c = n('count') ?? amount;
@@ -1310,6 +1340,7 @@ function toCSV() {
     if (e.kind === 'food') { const m = foodMacros(e); R('meal', Math.round(m.kcal), 'kcal', `${e.meal}; protein ${Math.round(m.p)}g; treats ${m.treats}; veggies ${m.produce}`); }
     if (e.kind === 'drink') R(e.type, e.ml, 'ml');
     if (e.kind === 'compress') R('compress', e.minutes, 'min', `${e.temp}${e.area ? '; ' + e.area : ''}`);
+    if (e.kind === 'pause') R(e.type, e.minutes, 'min');
     if (e.kind === 'steps') R('steps', e.count, 'steps');
     if (e.kind === 'workout') { const w = workoutStats(e); R('workout', Math.round(w.min), 'min', `${e.name}; ${Math.round(w.kcal)} kcal; ${(e.items || []).map((it) => exOf(it)?.n).join(' + ')}`); }
     if (e.kind === 'checkin') {
@@ -1414,6 +1445,7 @@ function wire() {
     if (ds.copy) { navigator.clipboard?.writeText(ds.copy).then(() => toast('Copied!'), () => toast('Press and hold to copy')); return; }
     if (ds.rm) { const id = ds.rm; commit(() => { state.steps = state.steps.filter((s) => s.id !== id); }, 'Goal removed'); return; }
   });
+  wireCoach();
   $('#toast-undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('#toast').classList.remove('show'); f?.(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); setRail(false); } });
   window.addEventListener('resize', () => { sizeStrip(); centerStrip(day, 'instant'); });
